@@ -1,0 +1,4 @@
+T0,moves,levels,best,mean,std,worse_acc_pct,mean_worse_delta,worse_proposed_mean,worse_accepted_mean
+1.00,760,38,40.57,42.58,1.75,1.36,6.23,727.60,9.90
+3.00,960,48,40.66,42.50,1.56,4.82,6.08,894.90,43.10
+6.00,1100,55,40.57,42.48,1.56,8.72,5.86,992.50,86.50

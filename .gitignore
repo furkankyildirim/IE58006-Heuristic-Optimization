@@ -1,0 +1,33 @@
+# --- Python ---------------------------------------------------------------- #
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+
+# --- LaTeX build artifacts ------------------------------------------------- #
+# Only throwaway files.  report/report.pdf, report/val_*.tex and
+# report/tab_*.tex are generated too, but they are kept under version control
+# on purpose: they are part of what is handed in, and they let the report be
+# read without running the experiments or installing LaTeX.
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg
+*.nav
+*.snm
+*.vrb
+
+# --- Editors / OS ---------------------------------------------------------- #
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Course notes and references
+/*.pdf

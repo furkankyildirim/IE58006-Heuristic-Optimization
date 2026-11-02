@@ -1,0 +1,3 @@
+setting,T0,alpha,moves,sa_best,sa_mean,sa_std,desc_best,desc_mean,desc_std
+baseline,3.0,0.9,960,40.66,42.50,1.56,41.14,42.54,1.93
+recommended,6.0,0.99,11360,40.80,41.13,0.21,41.14,42.03,0.77
