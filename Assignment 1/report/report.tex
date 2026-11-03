@@ -34,7 +34,9 @@
 \input{val_a}
 \input{val_b}
 \input{val_b2}
+\input{val_b3}
 \input{val_c}
+\input{val_c2}
 \input{val_d}
 
 % \input inside a tabular appends \relax, which would break a following
@@ -66,10 +68,10 @@ The move removes edges $(4,1)$ and $(5,15)$ and adds $(4,5)$ and $(1,15)$. The f
 distances, rounded to two decimals as prescribed:
 \[
 \begin{aligned}
-d(4,5)   &= \sqrt{(5.0-3.2)^2+(4.0-5.1)^2} = \sqrt{4.45}  = 2.1095 \to \dAFourFive,\\
-d(1,15)  &= \sqrt{(2.0-1.1)^2+(0.8-7.0)^2} = \sqrt{39.25} = 6.2650 \to \dAOneFifteen,\\
-d(4,1)   &= \sqrt{(5.0-2.0)^2+(4.0-0.8)^2} = \sqrt{19.24} = 4.3863 \to \dAFourOne,\\
-d(5,15)  &= \sqrt{(3.2-1.1)^2+(5.1-7.0)^2} = \sqrt{8.02}  = 2.8320 \to \dAFiveFifteen.
+d(4,5)   &= \sqrt{(5.0-3.2)^2+(4.0-5.1)^2} = \sqrt{4.45}  = 2.10950 \to \dAFourFive,\\
+d(1,15)  &= \sqrt{(2.0-1.1)^2+(0.8-7.0)^2} = \sqrt{39.25} = 6.26498 \to \dAOneFifteen,\\
+d(4,1)   &= \sqrt{(5.0-2.0)^2+(4.0-0.8)^2} = \sqrt{19.24} = 4.38634 \to \dAFourOne,\\
+d(5,15)  &= \sqrt{(3.2-1.1)^2+(5.1-7.0)^2} = \sqrt{8.02}  = 2.83196 \to \dAFiveFifteen.
 \end{aligned}
 \]
 
@@ -228,9 +230,10 @@ accepted moves in total.
 \includegraphics[width=\textwidth]{../figures/b5_evolution.pdf}
 \caption{Current tour length, best-so-far tour length and temperature versus
 iteration for the baseline run. The current length (thin) rises and falls; the
-best-so-far (thick) is a monotone staircase. The search stops improving at around
-iteration 600, after which the remaining $\approx\!350$ moves at $T<0.1$ are spent
-without effect --- the low-temperature tail is essentially wasted effort.}
+best-so-far (thick) is a monotone staircase. The last improvement comes at iteration
+$\bLastImp$; $\bTailAcc$ of the remaining $\bTail$ candidates are accepted, and the
+last $\bColdMoves$ of them (from iteration $\bColdStart$) run at $T<0.1$ --- the
+low-temperature tail is wasted effort.}
 \label{fig:evolution}
 \end{figure}
 
@@ -352,7 +355,8 @@ $T_0$ & best & mean & std & candidate moves & \% worsening acc. & mean $\Delta>0
 \begin{itemize}
   \item \textbf{High- vs.\ low-temperature behaviour.} $T_0$ controls almost nothing
     about the shape of the schedule and almost everything about its starting point.
-    Its clearest effect is on the acceptance rate, which rises more than six-fold, from
+    Its clearest effect is on the acceptance rate, which in these ten seeds rises more
+    than six-fold, from
     $1.4\%$ at $T_0=1.0$ to $8.7\%$ at $T_0=6.0$. At $T_0=1.0$ the search behaves like a
     near-greedy descent from the very first move: a typical uphill step of
     $\Delta\approx 6$ has $p=e^{-6}\approx 0.25\%$. At $T_0=6.0$ the same step has
@@ -361,16 +365,17 @@ $T_0$ & best & mean & std & candidate moves & \% worsening acc. & mean $\Delta>0
   \item \textbf{Computational effort.} Raising $T_0$ adds temperature bands at the top:
     $760$, $960$ and $1100$ moves. The extra effort is spent in the regime where almost
     everything is accepted, i.e.\ where the search is least directed.
-  \item \textbf{Solution quality.} Quality is essentially flat --- means of $42.58$,
-    $42.50$ and $42.48$. The total spread, $0.10$, is tiny next to the seed-to-seed
-    standard deviation of about $1.6$ (standard error of each mean $\approx 0.5$). The
-    three settings are statistically indistinguishable. The honest reading is that at
-    $\alpha=0.90$ the run is simply too short for $T_0$ to matter: whichever value is
-    chosen, the schedule sweeps through the same temperatures, and a higher $T_0$ only
-    prefixes a few extra near-random bands.
-  \item \textbf{Comparison with $\alpha$.} The contrast with C1 is the main lesson:
-    $\alpha$ changes the mean by three units and the standard deviation by a factor of
-    five, whereas $T_0$ changes the mean by one tenth of a unit. The cooling factor
+  \item \textbf{Solution quality.} In these ten seeds quality is essentially flat ---
+    means of $42.58$, $42.50$ and $42.48$. The total spread, $0.10$, is tiny next to the
+    seed-to-seed standard deviation of about $1.6$ (standard error of each mean
+    $\approx 0.5$), so the three settings are statistically indistinguishable: whatever
+    effect $T_0$ has on quality at $\alpha=0.90$ is small next to the run-to-run
+    variation. This is what the schedule suggests: whichever value is chosen, the search
+    sweeps through the same temperatures below $T_0$, and a higher $T_0$ only prefixes a
+    few extra near-random bands.
+  \item \textbf{Comparison with $\alpha$.} The contrast with C1 is the main lesson: in
+    these ten seeds $\alpha$ changes the mean by three units and the standard deviation by a factor of
+    five, whereas the three $T_0$ means differ by one tenth of a unit. The cooling factor
     dominates, because it sets how many moves the search gets in total; $T_0$ only
     chooses where the schedule begins.
 \end{itemize}
@@ -421,9 +426,11 @@ same initial tour.}
 
 \textbf{1. The recommended configuration is better on average and far more reliable.}
 The mean improves by $\cMeanGain$ ($\cBaseMean \to \cComboMean$, i.e.\ $3.2\%$) and the
-standard deviation shrinks by a factor of roughly seven ($\cBaseStd \to \cComboStd$).
-Across ten seeds the recommended setting lands in a band of width $\pm 0.2$, whereas
-the baseline scatters over several units.
+standard deviation drops from $\cBaseStd$ to $\cComboStd$. Every recommended run ends
+between $\cComboBest$ and $\cComboWorst$, whereas the baseline runs scatter from
+$\cBaseBest$ to $\cBaseWorst$. With ten seeds a standard deviation is itself only a
+rough estimate, so the size of the drop should not be over-read; its direction agrees
+with C1, where $\alpha=0.99$ also gives by far the smallest standard deviation.
 
 \textbf{2. The single best run got \emph{worse}.} The best of ten seeds is $\cComboBest$
 for the recommended setting against $\cBaseBest$ for the baseline. If the two
@@ -463,21 +470,22 @@ are going on:
   \item \textbf{The $T_0$ ranking did not transfer.} At $\alpha=0.90$ the means were
     ordered $T_0=6.0 < 3.0 < 1.0$; at $\alpha=0.99$ the order reverses to
     $T_0=1.0 < 3.0 < 6.0$. A one-factor-at-a-time study fixes the other parameter at an
-    arbitrary value, and the winner it reports is only valid at that value. The
-    parameters interact: once $\alpha=0.99$ supplies thousands of moves, the extra
-    high-temperature bands bought by a large $T_0$ are no longer needed for
-    diversification and merely add near-random moves at the start.
-  \item \textbf{Most of that ``interaction'' is noise.} The three $\alpha=0.99$ means
-    are $40.96$, $40.99$ and $41.13$, spanning $0.17$, while their standard errors are
-    about $0.07$--$0.19$. The defensible conclusion is not that $T_0=1.0$ is truly best,
-    but that \emph{once $\alpha$ is large enough, $T_0$ stops mattering for quality
-    while still costing effort}. That makes the cheapest $T_0$ the rational choice, and
-    the apparent advantage of $T_0=6.0$ in C2 was never statistically real.
+    arbitrary value, and the winner it reports is only valid at that value. A reversal
+    like this is what interacting parameters produce: once $\alpha=0.99$ supplies
+    thousands of moves, the extra high-temperature bands bought by a large $T_0$ are no
+    longer needed for diversification and merely add near-random moves at the start.
+  \item \textbf{Ten seeds cannot settle the size of that interaction.} The three
+    $\alpha=0.99$ means are $40.96$, $40.99$ and $41.13$, spanning $0.17$, while their
+    standard errors are about $0.07$--$0.19$. The defensible conclusion is not that
+    $T_0=1.0$ is demonstrably best, but that \emph{once $\alpha$ is large enough, the
+    choice of $T_0$ makes little difference to quality while still costing effort}.
+    That makes the cheapest $T_0$ the rational choice, and the apparent advantage of
+    $T_0=6.0$ in C2 was never supported statistically.
 \end{itemize}
 
 \noindent \textbf{Practical recommendation.} If quality and robustness are what matters,
 $\alpha=0.99$ with any $T_0$ in the tested range, preferring $T_0=1.0$ because it
-delivers the same quality for the least work. The price against the baseline is
+delivers comparable quality for the least work. The price against the baseline is
 $11.8\times$ (or $8.1\times$ at $T_0=1.0$) more candidate moves for a $3\%$ shorter mean
 tour --- worth paying on a 20-city instance, but a trade-off that must be made
 consciously rather than by always maximizing $\alpha$.
@@ -486,8 +494,11 @@ consciously rather than by always maximizing $\alpha$.
 \centering
 \includegraphics[width=\textwidth]{../figures/c3_comparison.pdf}
 \caption{Baseline versus recommended configuration on seed 7 (symlog $x$-axis).
-The recommended setting stays worse for the first few hundred moves --- it is still
-diversifying --- and only then overtakes the baseline, which has already frozen.}
+The recommended run spends far longer diversifying: its best-so-far does not match the
+baseline's final $\cFigBaseFinal$ until iteration $\cFigCatchUp$, five times the
+baseline's whole budget, and it ends at $\cFigComboFinal$. On this seed the twelve-fold
+effort buys no shorter tour; the advantage of the recommended setting lies in the mean
+and the spread over seeds (Table~\ref{tab:c3}), not in any single run.}
 \label{fig:c3}
 \end{figure}
 
@@ -521,10 +532,10 @@ uphill move would risk discarding the best tour found so far for good, and the q
 of the answer would depend on where the random walk happened to stop.
 
 It is worth being precise about how much this rescues in these particular runs. With
-$T_{\min}=0.02$ the schedule freezes so completely that the search ends sitting on its
-own best tour, and the final current solution equals $s^\ast$ in $\bFinalWorseCold$ of
-the ten baseline seeds --- here the separate store changed nothing about the reported
-answer. Its value appears as soon as the run stops while the search is still moving:
+$T_{\min}=0.02$ the schedule ends nearly frozen, and in these ten seeds the search ends
+sitting on its own best tour: the final current solution is worse than $s^\ast$ in
+$\bFinalWorseCold$ baseline seeds, so here the separate store changed nothing about the
+reported answer. Its value appears as soon as the run stops while the search is still moving:
 
 \begin{table}[H]
 \centering\small
@@ -541,38 +552,38 @@ function of where the run is stopped ($T_0=3.0$, $\alpha=0.90$, ten seeds).}
 \end{table}
 
 \noindent Stopping at $T_{\min}=1.0$ would return a worse-than-best tour in
-$\bFinalWorseWarm$ of the ten runs, losing $\bWarmGap$ on average. So the separate
+$\bFinalWorseWarm$ runs, losing $\bWarmGap$ on average. So the separate
 best-so-far store is not decorative: it is what makes the algorithm's output
 independent of the stopping point, and it is the reason the textbook remarks that
 practical implementations return the best solution found rather than the solution of
 the last iteration.
 
 \question{(c) A worsening move that paid off.}
-In the baseline run (seed 7) there are $\dEscapes$ occasions where the current tour was
-sitting exactly on the incumbent best, a worsening move was accepted --- so the search
-deliberately left the best tour it knew --- and a strictly better tour was reached
-afterwards. Table~\ref{tab:d1} lists them all.
+An uphill move followed by a new best does not by itself show that the uphill move was
+needed: as long as the current tour still has improving 2-opt moves, a pure descent
+could have improved it too. The clear-cut case is a worsening move taken from a
+\textbf{2-opt local optimum} --- here, a tour none of whose 170 moves has $\Delta\le 0$,
+so that a descent, which accepts only such moves, stops there for good. The episodes
+counted here therefore satisfy all of the following: the current tour is the incumbent
+best \emph{and} such a local optimum, a worsening move is accepted, and a strictly
+better tour is found before the search returns to and leaves the incumbent again.
 
-The most telling one is the last, at the most advanced stage of the search, where the
-incumbent is already good and the temperature is nearly frozen:
+Such escapes are rare with the short baseline schedule: there are $\dEscBaseSeven$ in
+the baseline run (seed 7) and only $\dEscBase$ over all ten baseline seeds. With the
+recommended schedule there are $\dEscRec$ over the same ten seeds.
+The recommended run on seed 7 contains $\dEscapes$ (Table~\ref{tab:d1}); the later one
+is the clearest example:
 
 \begin{quote}
 At iteration $\dIter$ the temperature is $T=\dTemp$ and the current tour \emph{is} the
-best-so-far, $f(s)=f(s^\ast)=\dLenBefore$. A 2-opt candidate with
-$\Delta=\dDelta$ is drawn; it gives $p=e^{-\Delta/T}=\dProb$, and the draw
-$u<p$ accepts it, so the current tour lengthens to $\dLenAfter$ while the best-so-far
-stays at $\dLenBefore$. Thirteen moves later, at iteration $\dImprovedAt$, the search
-reaches a tour of length $\mathbf{\dNewBest}$ --- a new best. The improvement was only
-reachable \emph{through} the worsened tour: at iteration $\dIter$ the incumbent was a
-point from which no accepted improving move was available, so a pure descent would have
-remained at $\dLenBefore$.
+best-so-far, $f(s)=f(s^\ast)=\dLenBefore$, and it is a 2-opt local optimum: every
+2-opt move lengthens it, so a pure descent would remain at $\dLenBefore$ for ever. A
+candidate with $\Delta=\dDelta$ is drawn; it gives $p=e^{-\Delta/T}=\dProb$, and the
+draw $u<p$ accepts it, so the current tour lengthens to $\dLenAfter$ while the
+best-so-far stays at $\dLenBefore$. $\dGap$ moves later, at iteration $\dImprovedAt$,
+the search reaches a tour of length $\mathbf{\dNewBest}$ --- a new best that no
+sequence of improving 2-opt moves from the incumbent could have reached.
 \end{quote}
-
-\noindent A second example from the same table is worth noting for how unlikely it was:
-at iteration 364, with $T=0.45$, a move with $\Delta=+1.88$ had an acceptance
-probability of only $p=0.0154$. It was accepted anyway, and 23 moves later the
-best-so-far fell from $48.18$ to $46.93$. Rare uphill moves still do real work late in
-the run.
 
 \begin{table}[H]
 \centering\footnotesize
@@ -583,8 +594,10 @@ it. & $T$ & $\Delta$ & $p$ & length before & length after & new best at it. & ne
 \tabrows{tab_d1}
 \bottomrule
 \end{tabular}
-\caption{All $\dEscapes$ occasions in the baseline run where an accepted worsening move
-took the search off the incumbent best and a strictly better tour followed.}
+\caption{All $\dEscapes$ escapes from a 2-opt local optimum in the recommended run
+($T_0=\cBestTZero.0$, $\alpha=\cBestAlpha$, seed 7): an accepted worsening move takes the
+search off an incumbent that is a 2-opt local optimum, and a strictly better tour
+follows.}
 \label{tab:d1}
 \end{table}
 
@@ -610,8 +623,17 @@ setting & best & mean & std & best & mean & std \\
 \end{table}
 
 \noindent At the baseline setting the two are indistinguishable ($\dBaseSAMean$ vs
-$\dBaseDescMean$) --- with only 960 moves neither method has converged, so there is
-nothing yet for the uphill moves to rescue. The difference appears once the schedule is
+$\dBaseDescMean$). For descent the 960 moves are mostly enough: in $\dBaseDescDone$ of
+the ten seeds no 2-opt move can shorten its final tour, and its last improvement comes
+at iteration $\dBaseDescLast$ on average. The exception is seed $\dDescSeed$, where it
+stops at $\dDescStopLen$ with an improving move still available but never drawn.
+Descent ignores $T$, so at the recommended setting it repeats the same trajectory move
+for move, only for $\cComboMoves$ moves; on seed $\dDescSeed$ its next improvement then
+comes at iteration $\dDescFoundAt$, and it ends at $\dDescLongLen$. This one seed accounts for the
+whole difference between the two descent rows of Table~\ref{tab:d1desc}. SA, in turn,
+gets almost no time to use its uphill moves under the baseline schedule --- its last
+improvement comes at iteration $\dBaseSALast$ on average, and it escapes from a 2-opt
+local optimum only $\dEscBase$ time in ten seeds. The difference appears once the schedule is
 long enough to exploit it: at the recommended setting SA reaches a mean of
 $\dRecSAMean$ against $\dRecDescMean$ for descent, a gap of $\dRecGap$, and SA is also
 far more consistent (std $\dRecSAStd$ vs $\dRecDescStd$). The mechanism is exactly the
@@ -623,9 +645,10 @@ what converts a longer budget into a better tour.
 \begin{figure}[H]
 \centering
 \includegraphics[width=\textwidth]{../figures/d1_escape.pdf}
-\caption{Left: the whole baseline run, with the $\dEscapes$ useful uphill moves circled.
-Right: a zoom on the episode at iteration $\dIter$ --- the current tour leaves the
-incumbent $\dLenBefore$, and a new best of $\dNewBest$ follows thirteen moves later.}
+\caption{Left: the whole recommended run on seed 7, with its
+$\dEscapes$ escapes from a 2-opt local optimum circled. Right: a zoom on the escape at
+iteration $\dIter$ --- the current tour leaves the locally optimal incumbent
+$\dLenBefore$, and a new best of $\dNewBest$ follows $\dGap$ moves later.}
 \label{fig:d1}
 \end{figure}
 
@@ -663,26 +686,5 @@ The assignment sheet leaves the following points open; these are the choices mad
 baseline run, $0,1,\dots,9$ for all Part~C experiments, with the same baseline initial
 tour everywhere. No optimization, TSP or SA library is used, and no exact solver or
 known optimum is used anywhere.
-
-\Needspace*{9\baselineskip}
-\section*{Appendix B -- Files}
-
-\begin{itemize}\raggedright
-  \item \path{code/sa_tsp.py} --- the algorithm, as four classes:
-    \texttt{TSPInstance} (distance matrix and objective, B1),
-    \texttt{TwoOptNeighbourhood} (move set and four-edge $\Delta$, B2),
-    \texttt{GeometricCooling} (temperature schedule, B3) and
-    \texttt{SimulatedAnnealing} (acceptance rule and main loop, B3--B4).
-    Running the file directly performs the $\bInitLen$ implementation check and
-    one baseline run.
-  \item \path{code/run_experiments.py} --- reproduces every table, figure and number
-    in this report (\texttt{python3 run\_experiments.py}).
-  \item \path{results/} --- raw numbers as CSV: \path{b5_first10_moves.csv},
-    \path{c1_alpha_*.csv}, \path{c2_T0_*.csv}, \path{c3_grid.csv},
-    \path{c3_comparison.csv}, \path{d1_escapes.csv},
-    \path{d1_descent_vs_sa.csv}, \path{d1_stalling.csv},
-    \path{d1_best_store.csv}, \path{part_a.json}.
-  \item \path{figures/} --- the six figures of this report as PDF.
-\end{itemize}
 
 \end{document}

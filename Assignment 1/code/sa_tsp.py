@@ -426,7 +426,8 @@ class _RunState:
     its configuration: it can be run repeatedly, and `run` reads like the frame.
     """
 
-    HISTORY_KEYS = ("iteration", "T", "current_length", "best_length", "delta", "accepted")
+    HISTORY_KEYS = ("iteration", "T", "i", "j", "current_length", "best_length",
+                    "delta", "accepted")
 
     def __init__(self, instance: TSPInstance, initial_tour,
                  trace_first: int, keep_history: bool):
@@ -532,8 +533,8 @@ class _RunState:
             })
         if self.keep_history:
             for key, value in zip(self.HISTORY_KEYS,
-                                  (self.it, T, self.current_len, self.best_len,
-                                   delta, accepted)):
+                                  (self.it, T, move[0], move[1], self.current_len,
+                                   self.best_len, delta, accepted)):
                 self.history[key].append(value)
         self.it += 1
 

@@ -25,6 +25,7 @@ import numpy as np
 from sa_tsp import (
     ALPHA_BASELINE, BASELINE_TOUR, CITY_COORDS, COOLING_INTERVAL, SEED_BASELINE,
     TMIN_BASELINE, T0_BASELINE, GeometricCooling, SimulatedAnnealing, TSPInstance,
+    TwoOptNeighbourhood,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -157,6 +158,103 @@ def run_seeds(seeds, **kw):
         One `SAResult` per seed, in the order the seeds were given.
     """
     return [sa(seed=s, keep_history=False, trace_first=0, **kw) for s in seeds]
+
+
+def last_improvement(r):
+    """Locate the last time a run improved its best-so-far tour.
+
+    Args:
+        r: A run whose history was kept.
+
+    Returns:
+        The iteration of the last strict improvement, or 0 if there was none.
+    """
+    d = np.diff(r.history["best_length"])
+    w = np.where(d < -1e-9)[0]
+    return int(w.max() + 1) if len(w) else 0
+
+
+def is_strict_two_opt_optimum(tour):
+    """Test whether no 2-opt move shortens a tour or leaves its length unchanged.
+
+    The descent of Part D accepts every move with Delta <= 0, so it can never
+    leave such a tour.
+
+    Args:
+        tour: The tour to test.
+
+    Returns:
+        True if every one of the 170 valid moves has Delta > 0.
+    """
+    nb = TwoOptNeighbourhood(INSTANCE)
+    return all(nb.delta(tour, (i, j)) > 1e-9
+               for i in range(INSTANCE.n) for j in range(i + 2, INSTANCE.n)
+               if nb.is_valid(i, j))
+
+
+def has_improving_move(tour):
+    """Test whether some 2-opt move still shortens a tour.
+
+    A descent that ends on such a tour has not finished: it simply never drew
+    the improving move.
+
+    Args:
+        tour: The tour to test.
+
+    Returns:
+        True if at least one of the 170 valid moves has Delta < 0.
+    """
+    nb = TwoOptNeighbourhood(INSTANCE)
+    return any(nb.delta(tour, (i, j)) < -1e-9
+               for i in range(INSTANCE.n) for j in range(i + 2, INSTANCE.n)
+               if nb.is_valid(i, j))
+
+
+def find_escapes(r):
+    """Find every genuine escape from a 2-opt local optimum in one run.
+
+    An escape is an accepted worsening move made while the current tour is
+    the incumbent best *and* a strict 2-opt local optimum -- so a pure descent
+    would stay there for good -- after which a strictly better tour is found before
+    the search leaves the incumbent again. The
+    tour before each move is rebuilt by replaying the accepted moves of the
+    run's history.
+
+    Args:
+        r: A run whose history was kept.
+
+    Returns:
+        One dict per escape, in the order they happened.
+    """
+    h = r.history
+    nb = TwoOptNeighbourhood(INSTANCE)
+    cur, best, acc, dlt, T = (h["current_length"], h["best_length"], h["accepted"],
+                              h["delta"], h["T"])
+    cur_before = np.concatenate(([r.initial_length], cur[:-1]))
+    best_before = np.concatenate(([r.initial_length], best[:-1]))
+
+    tour, escapes = list(BASELINE_TOUR), []
+    for t in range(len(cur)):
+        move = (int(h["i"][t]), int(h["j"][t]))
+        if (acc[t] and dlt[t] > 0 and abs(cur_before[t] - best_before[t]) < 1e-9
+                and is_strict_two_opt_optimum(tour)):
+            later = np.where(best[t:] < best_before[t] - 1e-9)[0]
+            if len(later):
+                t_imp = t + int(later[0])
+                escapes.append({
+                    "iteration": t, "T": float(T[t]), "delta": float(dlt[t]),
+                    "p": math.exp(-float(dlt[t]) / float(T[t])),
+                    "len_before": float(cur_before[t]), "len_after": float(cur[t]),
+                    "best_at_escape": float(best_before[t]),
+                    "improved_at": t_imp, "new_best": float(best[t_imp]),
+                    "gap": t_imp - t,
+                })
+        if acc[t]:
+            tour = nb.apply(tour, move)
+    # If the search drifted back to the incumbent and left it again before the
+    # improvement, only the last departure is credited with that improvement.
+    return [e for e in escapes
+            if not any(e["iteration"] < f["iteration"] < e["improved_at"] for f in escapes)]
 
 
 def tour_str(tour):
@@ -366,6 +464,19 @@ def part_b():
         r"\newcommand{\bFinalWorseCold}{%s}" % stop_rows[0]["seeds_final_worse_than_best"] + "\n",
         r"\newcommand{\bFinalWorseWarm}{%s}" % stop_rows[2]["seeds_final_worse_than_best"] + "\n",
         r"\newcommand{\bWarmGap}{%s}" % stop_rows[2]["mean_final_minus_best"] + "\n",
+    ]))
+
+    # Figure 3 caption: when the baseline run stops improving, and how much of
+    # what is left of it happens below T = 0.1.
+    last_imp = last_improvement(res)
+    schedule = GeometricCooling(T0_BASELINE, TMIN_BASELINE, ALPHA_BASELINE, COOLING_INTERVAL)
+    cold_start = next(k for k in range(res.n_moves) if schedule.temperature_at(k) < 0.1)
+    write_tex("val_b3.tex", "".join([
+        r"\newcommand{\bLastImp}{%d}" % last_imp + "\n",
+        r"\newcommand{\bTail}{%d}" % (res.n_moves - last_imp - 1) + "\n",
+        r"\newcommand{\bTailAcc}{%d}" % int(res.history["accepted"][last_imp + 1:].sum()) + "\n",
+        r"\newcommand{\bColdStart}{%d}" % cold_start + "\n",
+        r"\newcommand{\bColdMoves}{%d}" % (res.n_moves - cold_start) + "\n",
     ]))
 
     print(f"  best = {res.best_length:.2f} in {res.n_moves} moves; "
@@ -624,6 +735,8 @@ def part_c3(c1, c2):
         r"\newcommand{\cComboMoves}{%d}" % s_combo["moves"] + "\n",
         r"\newcommand{\cComboWorse}{%s}" % fmt(s_combo["worse_acc_pct"], 1) + "\n",
         r"\newcommand{\cBaseBest}{%s}" % fmt(s_base["best"]) + "\n",
+        r"\newcommand{\cComboWorst}{%s}" % fmt(max(r.best_length for r in combo)) + "\n",
+        r"\newcommand{\cBaseWorst}{%s}" % fmt(max(r.best_length for r in base)) + "\n",
         r"\newcommand{\cBaseMean}{%s}" % fmt(s_base["mean"]) + "\n",
         r"\newcommand{\cBaseStd}{%s}" % fmt(s_base["std"]) + "\n",
         r"\newcommand{\cGridBestTZero}{%g}" % grid_best[0][0] + "\n",
@@ -650,6 +763,16 @@ def part_c3(c1, c2):
     plt.close(fig)
     print("  wrote ../figures/c3_comparison.pdf")
 
+    # Figure 5 caption: when the recommended run first matches the baseline's
+    # final best, and where the two runs end.
+    base_final = r_base.best_length
+    catch_up = int(np.argmax(r_combo.history["best_length"] <= base_final + 1e-9))
+    write_tex("val_c2.tex", "".join([
+        r"\newcommand{\cFigBaseFinal}{%s}" % fmt(base_final) + "\n",
+        r"\newcommand{\cFigComboFinal}{%s}" % fmt(r_combo.best_length) + "\n",
+        r"\newcommand{\cFigCatchUp}{%d}" % catch_up + "\n",
+    ]))
+
     return best_alpha, best_T0, s_base, s_combo, grid
 
 
@@ -660,10 +783,10 @@ def part_c3(c1, c2):
 def part_d(res_baseline, recommended):
     """Collect the evidence behind the Part D discussion.
 
-    Finds every occasion in the baseline run where the search accepted an uphill
-    move while sitting exactly on its incumbent and later reached a strictly
-    better tour, and compares SA against the same search with all worsening
-    moves rejected.
+    Finds every genuine escape from a 2-opt local optimum (see `find_escapes`)
+    in the recommended run with the baseline seed, counts them over the ten
+    seeds for both settings, and compares SA against the same search with all
+    worsening moves rejected.
 
     Args:
         res_baseline: The baseline run of Part B, with its history kept.
@@ -673,42 +796,29 @@ def part_d(res_baseline, recommended):
         The single escape episode used as the worked example in D1(c).
     """
     print("Part D (evidence)")
-    h = res_baseline.history
-    cur, best, acc, dlt, T = (h["current_length"], h["best_length"], h["accepted"],
-                              h["delta"], h["T"])
+    rec_kw = dict(T0=recommended[1], alpha=recommended[0])
+    base_kw = dict(T0=T0_BASELINE, alpha=ALPHA_BASELINE)
+
+    # Genuine escapes are rare with the short baseline schedule, so the worked
+    # example comes from the recommended run with the baseline seed.
+    res_rec = sa(seed=SEED_BASELINE, trace_first=0, **rec_kw)
+    escapes = find_escapes(res_rec)
+    esc_base_seven = len(find_escapes(res_baseline))
+    esc_base = sum(len(find_escapes(sa(seed=s, trace_first=0, **base_kw))) for s in SEEDS)
+    esc_rec = sum(len(find_escapes(sa(seed=s, trace_first=0, **rec_kw))) for s in SEEDS)
+    h = res_rec.history
+    cur, best = h["current_length"], h["best_length"]
     n = len(cur)
-
-    # length of the current tour *before* each move
-    cur_before = np.concatenate(([res_baseline.initial_length], cur[:-1]))
-    best_before = np.concatenate(([res_baseline.initial_length], best[:-1]))
-
-    # An "escape": the current tour sits exactly on the incumbent best, a
-    # worsening move is accepted (so the search deliberately leaves the best
-    # tour known so far), and a strictly better tour is found afterwards.
-    escapes = []
-    for t in range(n):
-        if acc[t] and dlt[t] > 0 and abs(cur_before[t] - best_before[t]) < 1e-9:
-            later = np.where(best[t:] < best_before[t] - 1e-9)[0]
-            if len(later):
-                t_imp = t + int(later[0])
-                escapes.append({
-                    "iteration": t, "T": float(T[t]), "delta": float(dlt[t]),
-                    "p": math.exp(-float(dlt[t]) / float(T[t])),
-                    "len_before": float(cur_before[t]), "len_after": float(cur[t]),
-                    "best_at_escape": float(best_before[t]),
-                    "improved_at": t_imp, "new_best": float(best[t_imp]),
-                    "gap": t_imp - t,
-                })
     write_csv("d1_escapes.csv",
               ["iteration", "T", "delta", "p", "len_before", "len_after",
                "best_at_escape", "improved_at", "new_best", "gap"],
               [{k: (fmt(v, 4) if isinstance(v, float) else v) for k, v in e.items()}
                for e in escapes])
-    print(f"  {len(escapes)} uphill escapes from the incumbent led to a later new best")
+    print(f"  {len(escapes)} escapes from a 2-opt local optimum in the recommended run (seed 7); "
+          f"seeds 0-9: baseline {esc_base}, recommended {esc_rec}")
 
     # Pick the escape that happens at the most advanced stage of the search, i.e.
-    # the one with the lowest incumbent value: there the search is genuinely stuck
-    # and the uphill step is hardest to justify without the SA rule.
+    # the one with the lowest incumbent value.
     ex = min(escapes, key=lambda e: e["best_at_escape"])
     print(f"  example: it={ex['iteration']} delta={ex['delta']:+.2f} "
           f"best {ex['best_at_escape']:.2f} -> {ex['new_best']:.2f} at it={ex['improved_at']}")
@@ -745,25 +855,17 @@ def part_d(res_baseline, recommended):
         f"{r['moves']} moves) & {r['sa_best']} & {r['sa_mean']} & {r['sa_std']} & "
         f"{r['desc_best']} & {r['desc_mean']} & {r['desc_std']} \\\\" for r in desc_rows) + "\n")
 
-    # How long each method keeps finding improvements at the recommended setting.
-    def last_improvement(r):
-        """Locate the last time a run improved its best-so-far tour.
-
-        Args:
-            r: A run whose history was kept.
-
-        Returns:
-            The iteration of the last strict improvement, or 0 if there was none.
-        """
-        d = np.diff(r.history["best_length"])
-        w = np.where(d < -1e-9)[0]
-        return int(w.max() + 1) if len(w) else 0
-
-    stall_rows = []
+    # How long each method keeps finding improvements at the baseline setting...
+    base_sa_last = [last_improvement(sa(seed=s, trace_first=0, **base_kw)) for s in SEEDS]
+    base_de_runs = [sa(seed=s, trace_first=0, accept_worsening=False, **base_kw) for s in SEEDS]
+    base_de_last = [last_improvement(r) for r in base_de_runs]
+    # ... and at the recommended setting.
+    stall_rows, rec_de_runs = [], []
     for s in SEEDS:
         kw = dict(T0=recommended[1], alpha=recommended[0], Tmin=TMIN_BASELINE, seed=s, trace_first=0)
         r_sa = sa(**kw)
         r_de = sa(accept_worsening=False, **kw)
+        rec_de_runs.append(r_de)
         stall_rows.append({"seed": s,
                            "sa_last_improvement": last_improvement(r_sa),
                            "sa_best": fmt(r_sa.best_length),
@@ -774,20 +876,38 @@ def part_d(res_baseline, recommended):
     de_last = float(np.mean([r["descent_last_improvement"] for r in stall_rows]))
     print(f"  mean iteration of last improvement: SA {sa_last:.0f} vs descent {de_last:.0f}")
 
-    # Figure, left panel: the whole baseline run with every uphill escape marked.
+    # Is the baseline budget long enough for descent to finish?  Descent ignores
+    # T, so at the recommended setting it repeats the baseline descent move for
+    # move and only runs longer; the prose describes exactly one unfinished run.
+    unfinished = [k for k, r in enumerate(base_de_runs) if has_improving_move(r.final_tour)]
+    assert len(unfinished) == 1, unfinished
+    k = unfinished[0]
+    short, long_ = base_de_runs[k], rec_de_runs[k]
+    assert np.allclose(long_.history["current_length"][:short.n_moves],
+                       short.history["current_length"])
+    # that one seed is the whole difference between the two descent rows
+    assert all(abs(a.best_length - b.best_length) < 1e-9
+               for i, (a, b) in enumerate(zip(base_de_runs, rec_de_runs)) if i != k)
+    found_at = short.n_moves + int(np.argmax(
+        long_.history["best_length"][short.n_moves:] < short.best_length - 1e-9))
+    print(f"  baseline descent unfinished on seed {SEEDS[k]} only: {short.best_length:.2f}, "
+          f"improves at it={found_at} with the longer budget, ends at {long_.best_length:.2f}")
+
+    # Figure, left panel: the whole recommended run with every escape marked.
     fig, axes = plt.subplots(1, 2, figsize=(7.4, 3.2))
     ax = axes[0]
     ax.plot(np.arange(n), cur, color=C_CUR, lw=0.7, alpha=0.8, label="current")
     ax.plot(np.arange(n), best, color=C_BEST, lw=1.6, label="best-so-far")
     ax.scatter([e["iteration"] for e in escapes], [e["len_after"] for e in escapes],
                s=22, facecolor="none", edgecolor="black", lw=0.9, zorder=4,
-               label=f"useful uphill move ({len(escapes)})")
+               label=f"escape from a 2-opt optimum ({len(escapes)})")
     ax.set_xlabel("candidate move (iteration)"); ax.set_ylabel("tour length")
-    ax.set_title("Baseline run, seed 7", fontsize=9)
+    ax.set_title(f"Recommended run ($T_0={recommended[1]:g}$, $\\alpha={recommended[0]}$), seed 7",
+                 fontsize=9)
     ax.legend(fontsize=7.5, loc="upper right")
 
     # right panel: zoom on the escape that happens at the most advanced stage.
-    lo, hi = max(0, ex["iteration"] - 45), min(n, ex["improved_at"] + 45)
+    lo, hi = max(0, ex["iteration"] - 60), min(n, ex["improved_at"] + 60)
     xs = np.arange(lo, hi)
     ax = axes[1]
     ax.plot(xs, best[lo:hi], color=C_BEST, lw=2.6, alpha=0.9, label="best-so-far")
@@ -795,8 +915,9 @@ def part_d(res_baseline, recommended):
     ax.axvline(ex["iteration"], color="black", ls=":", lw=0.9)
     ax.axvline(ex["improved_at"], color="black", ls=":", lw=0.9)
 
-    span = best[lo:hi].max() - cur[lo:hi].min()
-    ax.set_ylim(cur[lo:hi].min() - 0.30 * span, best[lo:hi].max() + 0.55 * span)
+    top = max(best[lo:hi].max(), cur[lo:hi].max())
+    span = top - cur[lo:hi].min()
+    ax.set_ylim(cur[lo:hi].min() - 0.30 * span, top + 0.55 * span)
     ax.annotate(f"it. {ex['iteration']}: accepted uphill move\n"
                 f"$\\Delta={ex['delta']:+.2f}$, $p={ex['p']:.3f}$, $T={ex['T']:.2f}$",
                 xy=(ex["iteration"], ex["len_after"]),
@@ -827,6 +948,17 @@ def part_d(res_baseline, recommended):
         r"\newcommand{\dImprovedAt}{%d}" % ex["improved_at"] + "\n",
         r"\newcommand{\dNewBest}{%s}" % fmt(ex["new_best"]) + "\n",
         r"\newcommand{\dEscapes}{%d}" % len(escapes) + "\n",
+        r"\newcommand{\dGap}{%d}" % ex["gap"] + "\n",
+        r"\newcommand{\dEscBaseSeven}{%d}" % esc_base_seven + "\n",
+        r"\newcommand{\dEscBase}{%d}" % esc_base + "\n",
+        r"\newcommand{\dEscRec}{%d}" % esc_rec + "\n",
+        r"\newcommand{\dBaseSALast}{%d}" % round(float(np.mean(base_sa_last))) + "\n",
+        r"\newcommand{\dBaseDescLast}{%d}" % round(float(np.mean(base_de_last))) + "\n",
+        r"\newcommand{\dBaseDescDone}{%d}" % (len(SEEDS) - len(unfinished)) + "\n",
+        r"\newcommand{\dDescSeed}{%d}" % SEEDS[k] + "\n",
+        r"\newcommand{\dDescStopLen}{%s}" % fmt(short.best_length) + "\n",
+        r"\newcommand{\dDescFoundAt}{%d}" % found_at + "\n",
+        r"\newcommand{\dDescLongLen}{%s}" % fmt(long_.best_length) + "\n",
         r"\newcommand{\dBaseSAMean}{%s}" % fmt(base_sa[1]) + "\n",
         r"\newcommand{\dBaseDescMean}{%s}" % fmt(base_de[1]) + "\n",
         r"\newcommand{\dRecSAMean}{%s}" % fmt(rec_sa[1]) + "\n",

@@ -3,7 +3,7 @@
 Simulated annealing implemented from scratch for the 20-city Euclidean TSP of the
 assignment sheet, together with the controlled experiments of Parts C and D.
 
-**Deliverable:** [`IE58006_Assignment1_SimulatedAnnealing_Report.pdf`](IE58006_Assignment1_SimulatedAnnealing_Report.pdf) (12 pages)
+**Deliverable:** [`IE58006_Assignment1_SimulatedAnnealing_Report.pdf`](IE58006_Assignment1_SimulatedAnnealing_Report.pdf) (11 pages)
 
 Every number, table and figure in the report is produced by
 [`code/run_experiments.py`](code/run_experiments.py). Nothing is typed by hand.
@@ -64,11 +64,12 @@ No optimization, TSP or simulated-annealing library is used anywhere.
 ├── code/
 │   ├── sa_tsp.py              the algorithm (5 classes, see below)
 │   └── run_experiments.py     produces every result, table and figure
+├── tests/                     pytest suite (unit and regression tests)
 ├── results/                   raw numbers (13 files: CSV, JSON, TXT)
 ├── figures/                   the 6 figures of the report (PDF)
 └── report/
     ├── report.tex             the report source
-    ├── val_*.tex              60 generated \newcommand values used in the prose
+    ├── val_*.tex              81 generated \newcommand values used in the prose
     └── tab_*.tex              8 generated table bodies
 ```
 
@@ -140,22 +141,40 @@ T = 3 (p = 0.6816) and **rejected** at T = 0.5 (p = 0.1003). Temperatures after
 | 6.0 | 40.57 | 42.48 | 1.56 | 1 100 | 8.7 % |
 
 α dominates: it moves the mean by 3.00 and the spread by 2.04. T₀ barely changes
-quality at all (the three means differ by 0.10 against a std of ≈ 1.6) — it mainly
+quality in these ten seeds (the three means differ by 0.10 against a std of ≈ 1.6) — it mainly
 sets how permissive the search is early on.
 
 **Part C3.** Combining the individually preferred values (T₀ = 6.0, α = 0.99) gives
 mean 41.13 over 11 360 moves — but the supplementary α × T₀ grid shows this is *not*
 grid-best: (T₀ = 1.0, α = 0.99) reaches mean **40.96** in 7 800 moves, 31 % less work.
-Once α is large, T₀ stops mattering.
+Once α is large, the choice of T₀ makes little difference to quality.
 
-**Part D.** In the baseline run there are **15** occasions where the search accepted
-an uphill move while sitting exactly on its incumbent and then found a strictly
-better tour. Rejecting every worsening move (same seeds, same proposals) turns the
-procedure into a random-order 2-opt descent: at the recommended setting it stalls at
+**Part D.** The clear-cut case of a useful worsening move is one taken from a 2-opt
+local optimum, which a pure descent can never leave. Such escapes are rare with the baseline schedule (**1** over seeds 0–9,
+none on seed 7) and common with the recommended one (**11**); on seed 7 the search
+leaves the locally optimal incumbent 41.71 with Δ = +0.85 (p = 0.206) and reaches
+a new best of **40.80** fifty moves later. Rejecting every worsening move (same
+seeds, same proposals) turns the procedure into a random-order 2-opt descent: at the
+recommended setting it stalls at
 mean 42.03 against SA's **41.13**, with its last improvement at iteration 536 versus
 SA's 5 385.
 
 ---
+
+## Tests
+
+The tests need `pytest`, which is not listed in `requirements.txt`, since the report
+itself does not depend on it.
+
+```bash
+python3 -m pytest
+```
+
+The suite covers the distance matrix and objective, the 2-opt move set (every
+four-edge Δ against a full re-evaluation, uniformity of the move sampling), the
+cooling schedule, the acceptance rule, a full replay of the baseline run with every
+drawn `u`, and regression tests that recompute the numbers
+in `results/` — a change that alters the report fails them.
 
 ## Reproducibility
 
