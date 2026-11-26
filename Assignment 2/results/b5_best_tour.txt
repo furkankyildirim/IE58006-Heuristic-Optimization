@@ -1,0 +1,7 @@
+best tour     : 0, 1, 8, 9, 2, 3, 10, 11, 12, 13, 19, 18, 17, 14, 4, 5, 16, 15, 6, 7, 0
+best length   : 40.57
+found at it.  : 48
+initial       : 94.15
+final current : 44.56
+worsening     : 52
+aspiration    : 3 (iterations [12, 15, 47])

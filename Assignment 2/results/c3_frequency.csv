@@ -1,0 +1,6 @@
+F,best_length,best_iteration,distinct_tours,repeated_visits,first_repeat,worsening,distinct_edges_inserted,max_edge_count,penalty_changed_choice,final_current,ties
+0.0,41.15,12,13,88,13,44,25,45,0,41.15,0
+0.05,40.82,31,23,78,13,45,37,15,31,42.19,2
+0.1,40.82,21,31,70,13,45,47,11,37,41.15,8
+0.2,40.57,95,50,51,13,45,59,10,41,40.80,3
+0.4,40.57,51,71,30,13,44,70,7,51,41.45,1

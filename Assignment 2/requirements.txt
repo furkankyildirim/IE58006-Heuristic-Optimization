@@ -1,0 +1,19 @@
+# IE 58006 -- Assignment #2: Tabu Search for a 20-city Euclidean TSP
+#
+#   python3 -m pip install -r requirements.txt
+#
+# No optimization, TSP or tabu-search library is used.  numpy serves only as an
+# array container and random-number generator, matplotlib only for plotting.
+# Rebuilding the report additionally needs a pdfLaTeX installation, which is
+# not a Python package and is therefore not listed here.
+#
+# Lower bounds, not pins: numpy guarantees a stable random stream for
+# `default_rng` (PCG64), so an older version still reproduces the same numbers.
+#   numpy  >= 1.17  introduced `numpy.random.default_rng`
+#   matplotlib >= 3.5
+#
+# Versions this submission was produced and verified with:
+#   Python 3.14.3, numpy 2.4.3, matplotlib 3.10.9
+
+numpy>=1.17
+matplotlib>=3.5

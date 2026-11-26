@@ -1,0 +1,92 @@
+{
+  "d_10_2": 2.61,
+  "d_3_9": 1.79,
+  "d_10_3": 1.91,
+  "d_2_9": 2.33,
+  "delta": 0.16000000000000014,
+  "f_s": 41.15,
+  "f_new": 41.31,
+  "move": [
+    12,
+    14
+  ],
+  "s_new": [
+    0,
+    7,
+    6,
+    15,
+    16,
+    17,
+    14,
+    13,
+    18,
+    19,
+    12,
+    11,
+    10,
+    2,
+    3,
+    9,
+    4,
+    5,
+    8,
+    1
+  ],
+  "strict_local_optimum": true,
+  "rank_of_move": 1,
+  "second_best_delta": 0.88,
+  "second_best_move": [
+    15,
+    17
+  ],
+  "tabu_window": [
+    13,
+    14,
+    15,
+    16,
+    17
+  ],
+  "first_free": 18,
+  "a2": [
+    {
+      "move": "M1",
+      "delta": -0.9,
+      "cand": 41.0,
+      "tabu": true,
+      "beats_best": true,
+      "admissible": true,
+      "aspired": true
+    },
+    {
+      "move": "M2",
+      "delta": -0.6,
+      "cand": 41.3,
+      "tabu": false,
+      "beats_best": false,
+      "admissible": true,
+      "aspired": false
+    },
+    {
+      "move": "M3",
+      "delta": 0.1,
+      "cand": 42.0,
+      "tabu": false,
+      "beats_best": false,
+      "admissible": true,
+      "aspired": false
+    },
+    {
+      "move": "M4",
+      "delta": -0.2,
+      "cand": 41.7,
+      "tabu": true,
+      "beats_best": false,
+      "admissible": false,
+      "aspired": false
+    }
+  ],
+  "a2_selected": "M1",
+  "a2_new_current": 41.0,
+  "a2_new_best": 41.0,
+  "a2_selected_without_aspiration": "M2"
+}

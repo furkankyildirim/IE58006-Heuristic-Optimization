@@ -1,0 +1,3 @@
+iteration,delta,best_raw_delta,len_before,len_after,improved_at,new_best,aspired_at_improvement,worsening_between,peak,gap
+13,0.8800,0.1600,41.1500,42.0300,15,40.8200,True,1,42.0300,2
+16,0.9800,0.8500,40.8200,41.8000,47,40.8000,True,18,46.8900,31
