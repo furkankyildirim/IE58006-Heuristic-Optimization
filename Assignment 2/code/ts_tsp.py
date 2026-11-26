@@ -15,7 +15,7 @@ so the responsibilities stay separated and testable:
     TSResult                 the read-only outcome of a single run
 
 Everything is implemented from scratch following the elementary tabu search
-frame of Chapter 9 (with the long-term penalty of C3 as an option):
+frame (with the long-term penalty of C3 as an option):
 
     1  s* <- s; initialise tabu and frequency memories
     2  for l = 1, ..., l_max do
@@ -375,7 +375,7 @@ class TabuMemory:
     """Short-term memory over undirected edges.
 
     `allowed_from[u][v]` is the first iteration at which edge {u, v} may be
-    inserted again (the matrix T_ij of the Chapter 9 slides).  The convention is
+    inserted again.  The convention is
     the one of Part A1(c): a move executed at iteration l with duration d makes
     its removed edges tabu during iterations l+1, ..., l+d, and they become
     allowed again at iteration l+d+1.  With d = 0 nothing is ever tabu.

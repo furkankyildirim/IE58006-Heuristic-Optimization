@@ -197,8 +197,7 @@ runs.
 
 \subsection*{B3. Short-term tabu memory}
 \texttt{TabuMemory} stores, for every undirected edge, the iteration $T_{uv}=T_{vu}$ from
-which it may be inserted again. This is the matrix $T_{ij}$ of the Chapter~9 slides.
-After the move of iteration $l$ the two removed edges receive $T_e=l+d+1$, which is the
+which it may be inserted again. After the move of iteration $l$ the two removed edges receive $T_e=l+d+1$, which is the
 convention of Part~A1(c). A candidate is tabu if $l<T_e$ for \emph{either} of its
 inserted edges. Code~9.1 of the textbook differs on both points. There a move is allowed
 when \emph{one} of its two edges is allowed, and $T_e=l+d$, which keeps an edge tabu for
@@ -356,8 +355,7 @@ best length against $d$.
     forbidden. The search is pushed far from the good region and kept away from it. Its
     current tour averages $\cTwentyMeanCur$ after the descent (Figure~\ref{fig:traj}c),
     because the edges it would need in order to come back were removed recently and are
-    still tabu. This matches the over-restriction that the Chapter~9 example attributes
-    to a long tenure.
+    still tabu.
   \item \textbf{Worsening moves and aspiration uses vary little with $d$} (37 to 52 and
     0 to 3). After the descent every configuration sits on or near a local optimum, so
     about half of its moves are uphill whatever $d$ is. What $d$ controls is
@@ -421,7 +419,7 @@ deviation over the ten seeds.}
     $\cTwoRepA$ times on average, against $61$ times for fixed $d=3$, and it reaches
     $40.57$ by iteration $\cTwoItMaxA$ in every seed. A cycle survives only if it stays in
     step with the memory length, and a tenure that changes at every move makes this much
-    less likely. This is the argument of the Chapter~9 slides.
+    less likely.
   \item \textbf{Ten seeds expose what one trajectory hides.} The range $[5,10]$ contains
     $d=5$ and $d=7$, which both reach $40.57$, yet four of its ten seeds end between
     $40.66$ and $40.82$. The success of the fixed $d=7$ run is therefore partly the luck
