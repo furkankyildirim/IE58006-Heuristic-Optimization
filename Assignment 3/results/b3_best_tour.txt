@@ -1,0 +1,9 @@
+best tour       : 0, 1, 8, 4, 14, 17, 18, 19, 13, 12, 11, 10, 2, 3, 9, 5, 16, 15, 6, 7, 0
+best length     : 42.62
+initial best    : 85.96
+evaluations     : 12000
+generations     : 399
+offspring       : 11970
+last improvement: 9059
+final diversity : 0.0000
+final unique    : 1
